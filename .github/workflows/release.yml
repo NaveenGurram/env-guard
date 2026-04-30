@@ -9,51 +9,53 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-wasip1
-
-      - name: Build Zed extension (Wasm)
-        run: cargo build --release --target wasm32-wasip1
-
-      - name: Build LSP server (Linux)
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cd server && cargo test
+      - name: Build LSP server
         run: cd server && cargo build --release
-
-      - name: Create release artifacts
-        run: |
-          mkdir -p dist
-          cp target/wasm32-wasip1/release/env_guard_ext.wasm dist/extension.wasm
-          cp server/target/release/env-guard dist/env-guard-linux-x86_64
-          cp extension.toml dist/
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Rename binary
+        run: cp server/target/release/env-guard env-guard-linux-x86_64
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: |
-            dist/extension.wasm
-            dist/env-guard-linux-x86_64
-            dist/extension.toml
-          generate_release_notes: true
+          name: env-guard-linux-x86_64
+          path: env-guard-linux-x86_64
 
   build-macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Build LSP server (macOS)
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cd server && cargo test
+      - name: Build LSP server
         run: cd server && cargo build --release
+      - name: Rename binary
+        run: cp server/target/release/env-guard env-guard-macos-aarch64
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: env-guard-macos-aarch64
+          path: env-guard-macos-aarch64
 
-      - name: Upload macOS binary
+  release:
+    needs: [build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: server/target/release/env-guard
-          asset_name: env-guard-macos-aarch64
+          files: |
+            dist/env-guard-linux-x86_64
+            dist/env-guard-macos-aarch64
+          generate_release_notes: true
