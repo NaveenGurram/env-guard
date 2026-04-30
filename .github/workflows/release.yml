@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+
+      - name: Build Zed extension (Wasm)
+        run: cargo build --release --target wasm32-wasip1
+
+      - name: Build LSP server (Linux)
+        run: cd server && cargo build --release
+
+      - name: Create release artifacts
+        run: |
+          mkdir -p dist
+          cp target/wasm32-wasip1/release/env_guard_ext.wasm dist/extension.wasm
+          cp server/target/release/env-guard dist/env-guard-linux-x86_64
+          cp extension.toml dist/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/extension.wasm
+            dist/env-guard-linux-x86_64
+            dist/extension.toml
+          generate_release_notes: true
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build LSP server (macOS)
+        run: cd server && cargo build --release
+
+      - name: Upload macOS binary
+        uses: softprops/action-gh-release@v2
+        with:
+          files: server/target/release/env-guard
+          asset_name: env-guard-macos-aarch64
