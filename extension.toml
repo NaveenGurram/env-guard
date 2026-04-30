@@ -1,0 +1,10 @@
+id = "env-guard"
+name = "Env Guard"
+version = "0.1.0"
+schema_version = 1
+authors = ["Naveen Gurram"]
+description = "Detects leaked secrets (API keys, tokens, passwords) in your code with inline warnings"
+repository = "https://github.com/NaveenGurram/env-guard"
+
+[language_servers.env-guard]
+languages = ["Plain Text", "Markdown", "JavaScript", "TypeScript", "Python", "Rust", "Go", "Java", "Ruby", "Shell Script", "TOML", "YAML", "JSON", "Zig"]
