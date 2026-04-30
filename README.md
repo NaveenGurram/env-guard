@@ -4,6 +4,11 @@ A language server (LSP) that scans your code for leaked secrets — API keys, to
 
 Works with any LSP-compatible editor. Ships with a Zed extension.
 
+## Screenshots
+
+![Secret detection errors](assets/env-guard-errors.png)
+![Secret detection warnings](assets/env-guard-warnings.png)
+
 ## What it detects
 
 | Pattern | Severity | Example |
